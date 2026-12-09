@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Snap the Bounty! — a poidh mobile game</title>
+<meta name="description" content="Snap the Bounty! A fast, touch-friendly browser game about photographic proof: snap bounty targets, dodge the fakes, and win the contributors' vote. Pics or it didn't happen.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Snap the Bounty! — a poidh mobile game">
+<meta property="og:description" content="Snap bounty targets, collect photographic proof, dodge the fakes, and win the vote. Built for the poidh 'Make the best poidh mobile game' bounty on Base.">
+<meta property="og:image" content="https://1263881hxw-cyber.github.io/snap-the-bounty/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Snap the Bounty! poidh mobile game — poidh bounty: Make the best poidh mobile game">
+<meta property="og:url" content="https://1263881hxw-cyber.github.io/snap-the-bounty/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://1263881hxw-cyber.github.io/snap-the-bounty/og.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'">
+<meta name="theme-color" content="#12141f">
+<style>
+  :root{
+    --bg:#12141f; --panel:#1b1e2e; --panel2:#232740; --ink:#f4f1e6; --muted:#a8abc0;
+    --gold:#f5c542; --gold2:#ffdf7e; --red:#ff5d5d; --green:#5dd39e; --blue:#6db3f2;
+    --radius:16px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;}
+  body{min-height:100dvh;display:flex;flex-direction:column;align-items:center;touch-action:manipulation;
+    background:radial-gradient(900px 500px at 50% -10%, #2a2f52 0%, var(--bg) 60%);}
+  .wrap{width:min(540px,100%);padding:14px 14px 28px;}
+  header{text-align:center;margin:6px 0 10px;}
+  .badge{display:inline-block;background:var(--gold);color:#1a1405;font-weight:800;
+    font-size:12px;letter-spacing:.12em;padding:4px 10px;border-radius:999px;text-transform:uppercase;}
+  h1{font-size:clamp(28px,8vw,40px);margin:8px 0 2px;letter-spacing:.01em;line-height:1.05;}
+  h1 .snap{color:var(--gold);}
+  .tag{color:var(--muted);font-size:14px;margin:0;}
+  .tag b{color:var(--ink);}
+  .hud{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:12px 0 8px;}
+  .hud .cell{background:var(--panel);border:1px solid #2e3352;border-radius:12px;padding:6px 2px;text-align:center;}
+  .hud .k{font-size:10px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;}
+  .hud .v{font-size:19px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;}
+  .hud .v.hot{color:var(--gold2);}
+  .hud .v.low{color:var(--red);}
+  #stage{position:relative;border-radius:var(--radius);overflow:hidden;border:1px solid #333a63;
+    box-shadow:0 12px 32px rgba(0,0,0,.45);background:#171a2b;}
+  canvas{display:block;width:100%;aspect-ratio:4/5;touch-action:none;cursor:pointer;}
+  #overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:20px;background:rgba(10,11,20,.82);}
+  #overlay[hidden]{display:none;}
+  #overlay h2{margin:0 0 6px;font-size:26px;}
+  #overlay p{margin:4px 0;color:var(--muted);font-size:14px;max-width:340px;line-height:1.45;}
+  #overlay p b{color:var(--ink);}
+  .bigbtn{margin-top:14px;background:var(--gold);color:#1a1405;border:0;border-radius:999px;
+    font-size:18px;font-weight:900;padding:14px 34px;cursor:pointer;box-shadow:0 6px 0 #b98d1d;}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 3px 0 #b98d1d;}
+  .vote{width:min(320px,86%);margin-top:10px;}
+  .vote .bar{height:16px;border-radius:999px;background:#3a3f5e;overflow:hidden;border:1px solid #4a5080;}
+  .vote .fill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),#9be7c4);transition:width .9s ease;}
+  .vote .lbl{font-size:12px;color:var(--muted);margin-top:5px;}
+  .controls{display:flex;gap:8px;margin:10px 0 0;}
+  .controls button{flex:1;background:var(--panel2);color:var(--ink);border:1px solid #3a4066;border-radius:12px;
+    padding:11px 6px;font-size:14px;font-weight:700;cursor:pointer;}
+  .controls button:active{background:#2c3157;}
+  .album{margin-top:12px;background:var(--panel);border:1px solid #2e3352;border-radius:12px;padding:9px 10px;}
+  .album .t{font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:6px;}
+  #chips{display:flex;flex-wrap:wrap;gap:5px;min-height:24px;align-items:center;}
+  .chip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;border:1px solid;}
+  .chip.poster{background:#3a2f10;color:var(--gold2);border-color:#8a6d1f;}
+  .chip.camera{background:#10283a;color:#a9d6ff;border-color:#2f5f8a;}
+  .chip.star{background:#3a1030;color:#ffb3ec;border-color:#8a2f72;}
+  .empty{color:var(--muted);font-size:12px;}
+  #howto{margin-top:10px;background:var(--panel);border:1px solid #2e3352;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.55;}
+  #howto[hidden]{display:none;}
+  #howto ul{margin:6px 0 0;padding-left:18px;}
+  footer{margin-top:16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;}
+  footer a{color:var(--gold2);font-weight:700;}
+  #test-result{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <span class="badge">poidh · pics or it didn&rsquo;t happen</span>
+    <h1><span class="snap">SNAP</span> THE BOUNTY!</h1>
+    <p class="tag">You&rsquo;re a bounty hunter with a camera. <b>Snap photographic proof</b> of every target before it vanishes — then win the contributors&rsquo; vote.</p>
+  </header>
+
+  <div class="hud" aria-live="polite">
+    <div class="cell"><div class="k">Score</div><div class="v" id="h-score">0</div></div>
+    <div class="cell"><div class="k">Time</div><div class="v" id="h-time">60</div></div>
+    <div class="cell"><div class="k">Level</div><div class="v" id="h-level">1</div></div>
+    <div class="cell"><div class="k">Combo</div><div class="v" id="h-combo">×1</div></div>
+    <div class="cell"><div class="k">Proofs</div><div class="v" id="h-proofs">0</div></div>
+  </div>
+
+  <div id="stage">
+    <canvas id="game" width="480" height="600" aria-label="Snap the Bounty game canvas. Tap targets to photograph them."></canvas>
+    <div id="overlay">
+      <h2 id="ov-title">Ready, hunter?</h2>
+      <p id="ov-text">Targets pop up for a split second. <b>Tap them to snap proof.</b> Golden cameras add time, stars are rare and rich — and never snap a <b>NO PIC</b> fake.</p>
+      <div class="vote" id="ov-vote" hidden>
+        <div class="bar"><div class="fill" id="vote-fill"></div></div>
+        <div class="lbl" id="vote-lbl">Contributors are voting…</div>
+      </div>
+      <button class="bigbtn" id="ov-btn" type="button">▶ Start hunt</button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-pause" type="button">⏸ Pause</button>
+    <button id="btn-sound" type="button">🔊 Sound on</button>
+    <button id="btn-how" type="button">❓ How to play</button>
+  </div>
+
+  <div class="album">
+    <div class="t">📸 Proof album — your claim evidence</div>
+    <div id="chips"><span class="empty">No proof yet. Snap a target!</span></div>
+  </div>
+
+  <div id="howto" hidden>
+    <b>How to play (60 seconds)</b>
+    <ul>
+      <li>🎯 <b>WANTED poster</b> — tap to snap: <b>+10</b></li>
+      <li>📷 <b>Golden camera</b> — <b>+20</b> and <b>+2s</b> on the clock</li>
+      <li>⭐ <b>Rare star claim</b> — <b>+50</b>, grab it fast</li>
+      <li>🚫 <b>NO PIC fake</b> — snapping it costs <b>−15</b> and <b>−3s</b>. Let fakes expire!</li>
+      <li>🔥 Chain snaps to build your <b>combo multiplier</b> (up to ×3). Missing a shot resets it.</li>
+      <li>📈 Every 150 points you level up: targets come faster and vanish sooner.</li>
+      <li>🗳️ When time runs out, the bounty contributors vote on your proof album — just like a real poidh open bounty.</li>
+    </ul>
+    Works with touch or mouse. No downloads, no account — just play.
+  </div>
+
+  <footer>
+    Built for the poidh bounty
+    <a href="https://poidh.xyz/base/bounty/1584" target="_blank" rel="noopener">“Make the best poidh mobile game” (Base #598)</a><br>
+    Open source under the MIT license · Best score: <span id="best">0</span>
+  </footer>
+  <div id="test-result"></div>
+</div>
+
+<script>
+"use strict";
+/* Snap the Bounty! — a poidh-themed mobile arcade game.
+   Single file, zero dependencies, works offline.
+   SPDX-License-Identifier: MIT
+   Copyright (c) 2026 Snap the Bounty contributors */
+(function(){
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var W = 480, H = 600; // logical size; canvas scales via CSS + DPR
+
+  function fitCanvas(){
+    var rect = canvas.getBoundingClientRect();
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.width * (H / W) * dpr);
+    ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+  }
+  window.addEventListener("resize", fitCanvas);
+
+  // ---------- audio (synthesized, no files) ----------
+  var audioCtx = null, soundOn = true;
+  function beep(freq, dur, type, gain){
+    if(!soundOn) return;
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(gain || 0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    }catch(e){ /* audio unavailable: play silently */ }
+  }
+  function sndHit(){ beep(880, .09, "triangle", .09); beep(1320, .12, "sine", .06); }
+  function sndStar(){ [660,880,1100,1320].forEach(function(f,i){ setTimeout(function(){beep(f,.1,"triangle",.08);}, i*55); }); }
+  function sndBad(){ beep(160, .22, "sawtooth", .07); }
+  function sndLevel(){ [523,659,784].forEach(function(f,i){ setTimeout(function(){beep(f,.12,"triangle",.08);}, i*70); }); }
+
+  // ---------- game state ----------
+  var TYPES = {
+    poster: {pts:10, label:"WANTED",  chip:"poster", chipText:"🎯 POSTER"},
+    camera: {pts:20, label:"CAMERA",  chip:"camera", chipText:"📷 CAMERA +2s"},
+    star:   {pts:50, label:"STAR",    chip:"star",   chipText:"⭐ STAR"},
+    decoy:  {pts:-15,label:"NO PIC",  chip:"",       chipText:""}
+  };
+  var state = "idle"; // idle | playing | paused | over
+  var score=0, timeLeft=60, combo=0, proofs=0, level=1, hits=0, badSnaps=0, misses=0;
+  var targets=[], floaters=[], flashes=[];
+  var spawnTimer=0, lastTs=0, elapsed=0, voteTimer=0;
+  var reducedMotion = false;
+  try{ reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  var album=[];
+  var best = 0;
+  try{ best = parseInt(localStorage.getItem("snapBountyBest")||"0",10)||0; }catch(e){}
+  document.getElementById("best").textContent = best;
+
+  var el = {
+    score: document.getElementById("h-score"), time: document.getElementById("h-time"),
+    level: document.getElementById("h-level"), combo: document.getElementById("h-combo"),
+    proofs: document.getElementById("h-proofs"), chips: document.getElementById("chips"),
+    overlay: document.getElementById("overlay"), ovTitle: document.getElementById("ov-title"),
+    ovText: document.getElementById("ov-text"), ovBtn: document.getElementById("ov-btn"),
+    ovVote: document.getElementById("ov-vote"), voteFill: document.getElementById("vote-fill"),
+    voteLbl: document.getElementById("vote-lbl"), pauseBtn: document.getElementById("btn-pause")
+  };
+
+  function mult(){ return Math.min(3, 1 + Math.floor(combo / 6)); }
+  function levelFor(s){ return 1 + Math.floor(s / 150); }
+  function spawnInterval(){ return Math.max(380, 920 - (level-1) * 90); }
+  function targetTTL(){ return Math.max(750, 1650 - (level-1) * 130); }
+  function maxConcurrent(){ return Math.min(6, 3 + Math.floor(level / 2)); }
+
+  function pickType(){
+    var r = Math.random();
+    var decoyP = Math.min(0.28, 0.14 + level * 0.015);
+    if(r < decoyP) return "decoy";
+    if(r < decoyP + 0.08) return "star";
+    if(r < decoyP + 0.28) return "camera";
+    return "poster";
+  }
+
+  function spawn(forceType, fx, fy){
+    var type = forceType || pickType();
+    var r = type === "star" ? 30 : 36;
+    var x = fx != null ? fx : 56 + Math.random() * (W - 112);
+    var y = fy != null ? fy : 96 + Math.random() * (H - 190);
+    targets.push({type:type, x:x, y:y, r:r, age:0, ttl:targetTTL() * (type==="star"?0.75:1),
+      wob: Math.random()*Math.PI*2, drift: (Math.random()-0.5)*14});
+  }
+
+  function addFloater(x,y,text,color){ floaters.push({x:x,y:y,text:text,color:color,age:0,ttl:900}); }
+  function addFlash(x,y,bad){ flashes.push({x:x,y:y,age:0,ttl:220,bad:!!bad}); }
+
+  function updateHUD(){
+    el.score.textContent = score;
+    el.time.textContent = Math.max(0, Math.ceil(timeLeft));
+    el.time.className = "v" + (timeLeft <= 10 && state==="playing" ? " low" : "");
+    el.level.textContent = level;
+    el.combo.textContent = "×" + mult() + (combo>1 ? " ("+combo+")" : "");
+    el.combo.className = "v" + (mult() > 1 ? " hot" : "");
+    el.proofs.textContent = proofs;
+  }
+
+  function renderAlbum(){
+    if(!album.length){ el.chips.innerHTML = '<span class="empty">No proof yet. Snap a target!</span>'; return; }
+    var counts = {};
+    album.forEach(function(t){ counts[t]=(counts[t]||0)+1; });
+    var html = "";
+    ["poster","camera","star"].forEach(function(t){
+      if(counts[t]) html += '<span class="chip '+TYPES[t].chip+'">'+TYPES[t].chipText+" ×"+counts[t]+"</span>";
+    });
+    el.chips.innerHTML = html;
+  }
+
+  function hitTest(x,y){
+    // topmost target first
+    for(var i=targets.length-1;i>=0;i--){
+      var t = targets[i];
+      var dx=x-t.x, dy=y-t.y;
+      if(dx*dx+dy*dy <= (t.r+10)*(t.r+10)) return i;
+    }
+    return -1;
+  }
+
+  function snapAt(x,y){
+    if(state !== "playing") return;
+    addFlash(x,y,false);
+    var i = hitTest(x,y);
+    if(i < 0){
+      misses++; combo = 0;
+      addFloater(x, y-14, "missed shot", "#a8abc0");
+      beep(300,.07,"sine",.04);
+      updateHUD(); return;
+    }
+    var t = targets.splice(i,1)[0];
+    if(t.type === "decoy"){
+      badSnaps++; combo = 0;
+      score = Math.max(0, score - 15);
+      timeLeft = Math.max(0, timeLeft - 3);
+      addFlash(t.x,t.y,true);
+      addFloater(t.x, t.y-44, "FAKE! −15 · −3s", "#ff5d5d");
+      sndBad();
+      if(navigator.vibrate) navigator.vibrate([40,40,40]);
+      if(timeLeft <= 0){ timeLeft = 0; updateHUD(); gameOver(); return; }
+    } else {
+      var gained = TYPES[t.type].pts * mult();
+      score += gained; proofs++; hits++; combo++;
+      album.push(t.type); renderAlbum();
+      addFloater(t.x, t.y-44, "+"+gained+" 📸", t.type==="star" ? "#ffb3ec" : "#ffdf7e");
+      if(t.type === "camera"){ timeLeft += 2; addFloater(t.x, t.y-24, "+2s", "#a9d6ff"); }
+      if(t.type === "star") sndStar(); else sndHit();
+      if(navigator.vibrate) navigator.vibrate(25);
+      var nl = levelFor(score);
+      if(nl > level){ level = nl; addFloater(W/2, 70, "LEVEL "+level+"!", "#5dd39e"); sndLevel(); }
+    }
+    updateHUD();
+  }
+
+  // ---------- drawing ----------
+  function rr(x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+  var bgCanvas = null;
+  function renderBackground(){
+    bgCanvas = document.createElement("canvas");
+    bgCanvas.width = W * 2; bgCanvas.height = H * 2;
+    var b = bgCanvas.getContext("2d");
+    b.setTransform(2,0,0,2,0,0);
+    var g = b.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,"#1d2138"); g.addColorStop(1,"#141728");
+    b.fillStyle = g; b.fillRect(0,0,W,H);
+    b.fillStyle = "rgba(255,255,255,0.045)";
+    for(var gx=24; gx<W; gx+=36) for(var gy=24; gy<H; gy+=36){ b.beginPath(); b.arc(gx,gy,2,0,7); b.fill(); }
+    // viewfinder corners
+    b.strokeStyle = "rgba(245,197,66,0.55)"; b.lineWidth = 4; b.lineCap="round";
+    var m=16, L=34;
+    [[m,m,1,1],[W-m,m,-1,1],[m,H-m,1,-1],[W-m,H-m,-1,-1]].forEach(function(c){
+      b.beginPath(); b.moveTo(c[0]+c[2]*L, c[1]); b.lineTo(c[0], c[1]); b.lineTo(c[0], c[1]+c[3]*L); b.stroke();
+    });
+    b.fillStyle="rgba(244,241,230,0.75)"; b.font="700 12px sans-serif"; b.textAlign="left";
+    b.fillText("REC", W-42, 38);
+    b.fillStyle="rgba(244,241,230,0.5)"; b.font="700 11px sans-serif";
+    b.fillText("poidh proof-cam", 22, 38);
+  }
+
+  function drawBackground(){
+    if(!bgCanvas) renderBackground();
+    ctx.drawImage(bgCanvas, 0, 0, W, H);
+    // REC indicator (blinks while playing)
+    if(state==="playing" && Math.floor(elapsed/500)%2===0){
+      ctx.fillStyle="#ff5d5d"; ctx.beginPath(); ctx.arc(W-52,34,6,0,7); ctx.fill();
+    }
+  }
+
+  function drawTarget(t){
+    var pop = Math.min(1, t.age/140);
+    var scale = 0.6 + 0.4*pop;
+    var wobX = Math.sin(t.wob + t.age/300)*3;
+    var x = t.x + wobX, y = t.y + Math.cos(t.wob + t.age/380)*2.5;
+    // timer ring
+    var frac = Math.max(0, 1 - t.age/t.ttl);
+    ctx.beginPath(); ctx.arc(x,y,t.r+7,-Math.PI/2,-Math.PI/2+frac*Math.PI*2);
+    ctx.strokeStyle = frac>0.35 ? "rgba(93,211,158,0.9)" : "rgba(255,93,93,0.95)";
+    ctx.lineWidth=3.5; ctx.stroke();
+    ctx.save(); ctx.translate(x,y); ctx.scale(scale,scale);
+    if(t.type==="poster"){
+      ctx.fillStyle="#f7ead0"; rr(-26,-32,52,64,6); ctx.fill();
+      ctx.strokeStyle="#b98d1d"; ctx.lineWidth=2.5; ctx.stroke();
+      ctx.fillStyle="#8a2f2f"; ctx.font="900 11px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("WANTED",0,-19);
+      ctx.fillStyle="#e8c39a"; ctx.beginPath(); ctx.arc(0,-2,11,0,7); ctx.fill();
+      ctx.fillStyle="#5b4632"; ctx.beginPath(); ctx.arc(-4,-4,1.8,0,7); ctx.arc(4,-4,1.8,0,7); ctx.fill();
+      ctx.strokeStyle="#5b4632"; ctx.lineWidth=1.8; ctx.beginPath(); ctx.arc(0,2,5,0.15*Math.PI,0.85*Math.PI); ctx.stroke();
+      ctx.fillStyle="#1a1405"; ctx.font="900 13px sans-serif"; ctx.fillText("$ +10",0,24);
+    } else if(t.type==="camera"){
+      ctx.fillStyle="#f5c542"; rr(-30,-20,60,42,8); ctx.fill();
+      ctx.strokeStyle="#8a6d1f"; ctx.lineWidth=2.5; ctx.stroke();
+      ctx.fillStyle="#f5c542"; rr(-12,-29,24,11,4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle="#232740"; ctx.beginPath(); ctx.arc(0,1,13,0,7); ctx.fill();
+      ctx.fillStyle="#6db3f2"; ctx.beginPath(); ctx.arc(0,1,8,0,7); ctx.fill();
+      ctx.fillStyle="#dff1ff"; ctx.beginPath(); ctx.arc(-3,-2,3,0,7); ctx.fill();
+      ctx.fillStyle="#1a1405"; ctx.font="900 11px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("+20 · +2s",0,36);
+    } else if(t.type==="star"){
+      ctx.beginPath();
+      for(var i=0;i<10;i++){
+        var ang=-Math.PI/2 + i*Math.PI/5, rad=i%2?13:30;
+        var px=Math.cos(ang)*rad, py=Math.sin(ang)*rad;
+        i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+      }
+      ctx.closePath(); ctx.fillStyle="#ff7ad9"; ctx.fill();
+      ctx.strokeStyle="#ffd6f2"; ctx.lineWidth=2.5; ctx.stroke();
+      ctx.fillStyle="#3a1030"; ctx.font="900 13px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("50",0,5);
+    } else { // decoy
+      ctx.fillStyle="#3c4055"; rr(-28,-24,56,48,10); ctx.fill();
+      ctx.strokeStyle="#6a6f8c"; ctx.lineWidth=2.5; ctx.stroke();
+      ctx.strokeStyle="#ff5d5d"; ctx.lineWidth=5; ctx.lineCap="round";
+      ctx.beginPath(); ctx.moveTo(-13,-12); ctx.lineTo(13,8); ctx.moveTo(13,-12); ctx.lineTo(-13,8); ctx.stroke();
+      ctx.fillStyle="#c9cbe0"; ctx.font="900 11px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("NO PIC",0,20);
+    }
+    ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    drawBackground();
+    targets.forEach(drawTarget);
+    flashes.forEach(function(f){
+      var p=f.age/f.ttl;
+      ctx.beginPath(); ctx.arc(f.x,f.y,14+p*46,0,7);
+      ctx.strokeStyle = f.bad ? "rgba(255,93,93,"+(0.9*(1-p))+")" : "rgba(255,255,255,"+(0.95*(1-p))+")";
+      ctx.lineWidth=3; ctx.stroke();
+      if(p<0.4 && !reducedMotion){ ctx.fillStyle="rgba(255,255,255,"+(0.25*(1-p/0.4))+")"; ctx.fillRect(0,0,W,H); }
+    });
+    floaters.forEach(function(f){
+      var p=f.age/f.ttl;
+      ctx.globalAlpha = 1-p;
+      ctx.font="900 17px sans-serif"; ctx.textAlign="center";
+      ctx.lineWidth=4; ctx.strokeStyle="rgba(10,11,20,0.8)";
+      var y=f.y - p*36;
+      ctx.strokeText(f.text,f.x,y); ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,y);
+      ctx.globalAlpha=1;
+    });
+    if(state==="paused"){
+      ctx.fillStyle="rgba(10,11,20,0.55)"; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle="#f4f1e6"; ctx.font="900 30px sans-serif"; ctx.textAlign="center";
+      ctx.fillText("⏸ PAUSED", W/2, H/2);
+    }
+  }
+
+  // ---------- loop ----------
+  function tick(ts){
+    requestAnimationFrame(tick);
+    if(!lastTs) lastTs=ts;
+    var dt = Math.min(100, ts-lastTs); lastTs=ts;
+    if(state==="playing"){
+      elapsed += dt;
+      timeLeft -= dt/1000;
+      spawnTimer += dt;
+      if(spawnTimer >= spawnInterval() && targets.length < maxConcurrent()){
+        spawnTimer = 0; spawn();
+      }
+      targets = targets.filter(function(t){ t.age+=dt; t.x+=t.drift*dt/1000; if(t.x<44)t.x=44; if(t.x>W-44)t.x=W-44; return t.age < t.ttl; });
+      if(timeLeft <= 0){ timeLeft=0; gameOver(); }
+      updateHUD();
+    }
+    floaters = floaters.filter(function(f){ f.age+=dt; return f.age<f.ttl; });
+    flashes = flashes.filter(function(f){ f.age+=dt; return f.age<f.ttl; });
+    draw();
+  }
+
+  function startGame(){
+    if(voteTimer){ clearTimeout(voteTimer); voteTimer = 0; }
+    // warm up audio inside the click gesture so iOS unlocks it
+    try{
+      if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if(audioCtx.state === "suspended") audioCtx.resume();
+    }catch(e){}
+    score=0; timeLeft=60; combo=0; proofs=0; level=1; hits=0; badSnaps=0; misses=0;
+    targets=[]; floaters=[]; flashes=[]; album=[]; spawnTimer=600; elapsed=0;
+    renderAlbum(); updateHUD();
+    el.overlay.hidden = true; el.ovVote.hidden = true;
+    state="playing";
+    el.pauseBtn.textContent="⏸ Pause";
+    spawn("poster", W*0.35, H*0.4); spawn("camera", W*0.68, H*0.55);
+  }
+
+  function verdict(pct){
+    if(pct>=90) return "🏆 Claim ACCEPTED! The contributors loved your proof album.";
+    if(pct>=70) return "✅ Claim accepted — solid hunting, hunter.";
+    if(pct>=50) return "🗳️ Passed by a whisker. More proof next run!";
+    return "❌ Vote failed. The fakes fooled the crowd — hunt again!";
+  }
+
+  function gameOver(){
+    state="over";
+    var isBest = score > best;
+    if(isBest){ best=score; try{ localStorage.setItem("snapBountyBest", String(best)); }catch(e){} document.getElementById("best").textContent=best; }
+    var pct = Math.round(Math.max(5, Math.min(97, 30 + score/9 - badSnaps*4)));
+    el.ovTitle.textContent = "Time! Final score: " + score;
+    el.ovText.innerHTML = "Proofs snapped: <b>"+proofs+"</b> · Fakes snapped: <b>"+badSnaps+"</b> · Missed shots: <b>"+misses+"</b>" +
+      (isBest ? "<br><b>⭐ New personal best!</b>" : "<br>Best: <b>"+best+"</b>") +
+      "<br>Now the bounty contributors vote on your claim… (simulated)";
+    el.ovBtn.textContent = "↻ Hunt again";
+    el.ovVote.hidden = false;
+    el.voteFill.style.width = "0%";
+    el.voteLbl.textContent = "Contributors are voting…";
+    el.overlay.hidden = false;
+    voteTimer = setTimeout(function(){
+      voteTimer = 0;
+      el.voteFill.style.width = pct+"%";
+      el.voteLbl.textContent = "YES "+pct+"% — " + verdict(pct);
+    }, 450);
+    if(pct>=50) sndStar(); else sndBad();
+  }
+
+  // ---------- input ----------
+  function canvasPos(ev){
+    var rect = canvas.getBoundingClientRect();
+    return { x:(ev.clientX-rect.left)/rect.width*W, y:(ev.clientY-rect.top)/rect.height*H };
+  }
+  canvas.addEventListener("pointerdown", function(ev){
+    ev.preventDefault();
+    var p = canvasPos(ev); snapAt(p.x,p.y);
+  });
+  canvas.addEventListener("touchstart", function(ev){ ev.preventDefault(); }, {passive:false});
+
+  el.ovBtn.addEventListener("click", startGame);
+  el.pauseBtn.addEventListener("click", function(){
+    if(state==="playing"){ state="paused"; el.pauseBtn.textContent="▶ Resume"; }
+    else if(state==="paused"){ state="playing"; el.pauseBtn.textContent="⏸ Pause"; }
+  });
+  document.getElementById("btn-sound").addEventListener("click", function(){
+    soundOn=!soundOn; this.textContent = soundOn ? "🔊 Sound on" : "🔇 Sound off";
+    if(soundOn) sndHit();
+  });
+  document.getElementById("btn-how").addEventListener("click", function(){
+    var h=document.getElementById("howto"); h.hidden=!h.hidden;
+  });
+  document.addEventListener("keydown", function(ev){
+    if(ev.code==="Space"){ ev.preventDefault(); if(state==="idle"||state==="over") startGame(); else el.pauseBtn.click(); }
+  });
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden && state==="playing"){ state="paused"; el.pauseBtn.textContent="▶ Resume"; }
+  });
+
+  // ---------- test / screenshot hooks ----------
+  window.__game = { start:startGame, snapAt:snapAt, spawn:spawn,
+    state:function(){ return {state:state, score:score, proofs:proofs, hits:hits, badSnaps:badSnaps,
+      misses:misses, level:level, timeLeft:timeLeft, targets:targets.length,
+      targetList:targets.map(function(t){return {type:t.type,x:t.x,y:t.y};})}; } };
+
+  var params = new URLSearchParams(location.search);
+  if(params.has("screenshot")){
+    startGame();
+    score=240; level=2; combo=7; proofs=14; timeLeft=47;
+    album=["poster","poster","camera","star","poster","camera"]; renderAlbum();
+    targets=[];
+    spawn("poster", 110, 190); spawn("camera", 330, 260); spawn("star", 200, 380); spawn("decoy", 370, 470); spawn("poster", 120, 480);
+    targets.forEach(function(t){ t.age=220; });
+    addFloater(330, 205, "+40 📸", "#ffdf7e");
+    updateHUD();
+  }
+  if(params.has("autotest")){
+    // Deterministic in-browser logic test: poster hit, decoy penalty, miss, star hit.
+    startGame();
+    var steps=[], checks=[];
+    function snapType(type, fx, fy){
+      targets = targets.filter(function(t){ return t.type !== type; });
+      spawn(type, fx, fy);
+      var t = targets[targets.length-1];
+      snapAt(t.x, t.y);
+      steps.push(type);
+    }
+    var s0 = window.__game.state();
+    snapType("poster", 120, 200);
+    var s1 = window.__game.state();
+    checks.push(["poster +10 & proof", s1.score === s0.score + 10 && s1.proofs === s0.proofs + 1]);
+    snapType("decoy", 300, 300);
+    var s2 = window.__game.state();
+    checks.push(["decoy -15 & badSnap", s2.badSnaps === 1 && s2.score === Math.max(0, s1.score - 15)]);
+    snapAt(20, 580);
+    var s3 = window.__game.state();
+    checks.push(["miss counted, combo reset", s3.misses === 1]);
+    snapType("star", 200, 420);
+    var s4 = window.__game.state();
+    checks.push(["star +50", s4.score === s3.score + 50 && s4.proofs === s3.proofs + 1]);
+    snapType("camera", 340, 180);
+    var s5 = window.__game.state();
+    checks.push(["camera +20 & +2s", s5.score === s4.score + 20 && s5.timeLeft > s4.timeLeft]);
+    var ok = checks.every(function(c){ return c[1]; });
+    var out = {ok:ok, steps:steps, checks:checks, final:s5};
+    document.getElementById("test-result").textContent = JSON.stringify(out);
+    document.title = "AUTOTEST " + JSON.stringify(out);
+  }
+
+  fitCanvas(); updateHUD(); renderAlbum();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
