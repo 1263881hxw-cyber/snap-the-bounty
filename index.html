@@ -75,7 +75,6 @@
   #howto ul{margin:6px 0 0;padding-left:18px;}
   footer{margin-top:16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;}
   footer a{color:var(--gold2);font-weight:700;}
-  #test-result{display:none;}
 </style>
 </head>
 <body>
@@ -86,7 +85,7 @@
     <p class="tag">You&rsquo;re a bounty hunter with a camera. <b>Snap photographic proof</b> of every target before it vanishes — then win the contributors&rsquo; vote.</p>
   </header>
 
-  <div class="hud" aria-live="polite">
+  <div class="hud">
     <div class="cell"><div class="k">Score</div><div class="v" id="h-score">0</div></div>
     <div class="cell"><div class="k">Time</div><div class="v" id="h-time">60</div></div>
     <div class="cell"><div class="k">Level</div><div class="v" id="h-level">1</div></div>
@@ -137,7 +136,6 @@
     <a href="https://poidh.xyz/base/bounty/1584" target="_blank" rel="noopener">“Make the best poidh mobile game” (Base #598)</a><br>
     Open source under the MIT license · Best score: <span id="best">0</span>
   </footer>
-  <div id="test-result"></div>
 </div>
 
 <script>
@@ -508,56 +506,6 @@
   document.addEventListener("visibilitychange", function(){
     if(document.hidden && state==="playing"){ state="paused"; el.pauseBtn.textContent="▶ Resume"; }
   });
-
-  // ---------- test / screenshot hooks ----------
-  window.__game = { start:startGame, snapAt:snapAt, spawn:spawn,
-    state:function(){ return {state:state, score:score, proofs:proofs, hits:hits, badSnaps:badSnaps,
-      misses:misses, level:level, timeLeft:timeLeft, targets:targets.length,
-      targetList:targets.map(function(t){return {type:t.type,x:t.x,y:t.y};})}; } };
-
-  var params = new URLSearchParams(location.search);
-  if(params.has("screenshot")){
-    startGame();
-    score=240; level=2; combo=7; proofs=14; timeLeft=47;
-    album=["poster","poster","camera","star","poster","camera"]; renderAlbum();
-    targets=[];
-    spawn("poster", 110, 190); spawn("camera", 330, 260); spawn("star", 200, 380); spawn("decoy", 370, 470); spawn("poster", 120, 480);
-    targets.forEach(function(t){ t.age=220; });
-    addFloater(330, 205, "+40 📸", "#ffdf7e");
-    updateHUD();
-  }
-  if(params.has("autotest")){
-    // Deterministic in-browser logic test: poster hit, decoy penalty, miss, star hit.
-    startGame();
-    var steps=[], checks=[];
-    function snapType(type, fx, fy){
-      targets = targets.filter(function(t){ return t.type !== type; });
-      spawn(type, fx, fy);
-      var t = targets[targets.length-1];
-      snapAt(t.x, t.y);
-      steps.push(type);
-    }
-    var s0 = window.__game.state();
-    snapType("poster", 120, 200);
-    var s1 = window.__game.state();
-    checks.push(["poster +10 & proof", s1.score === s0.score + 10 && s1.proofs === s0.proofs + 1]);
-    snapType("decoy", 300, 300);
-    var s2 = window.__game.state();
-    checks.push(["decoy -15 & badSnap", s2.badSnaps === 1 && s2.score === Math.max(0, s1.score - 15)]);
-    snapAt(20, 580);
-    var s3 = window.__game.state();
-    checks.push(["miss counted, combo reset", s3.misses === 1]);
-    snapType("star", 200, 420);
-    var s4 = window.__game.state();
-    checks.push(["star +50", s4.score === s3.score + 50 && s4.proofs === s3.proofs + 1]);
-    snapType("camera", 340, 180);
-    var s5 = window.__game.state();
-    checks.push(["camera +20 & +2s", s5.score === s4.score + 20 && s5.timeLeft > s4.timeLeft]);
-    var ok = checks.every(function(c){ return c[1]; });
-    var out = {ok:ok, steps:steps, checks:checks, final:s5};
-    document.getElementById("test-result").textContent = JSON.stringify(out);
-    document.title = "AUTOTEST " + JSON.stringify(out);
-  }
 
   fitCanvas(); updateHUD(); renderAlbum();
   requestAnimationFrame(tick);
